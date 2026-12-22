@@ -1,0 +1,54 @@
+name: Build Sanket Photo Studio EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip SanketPhotoStudio.zip if present
+        shell: pwsh
+        run: |
+          if (Test-Path "SanketPhotoStudio.zip") {
+            Expand-Archive -Path "SanketPhotoStudio.zip" -DestinationPath "." -Force
+          }
+          if (-not (Test-Path "PhotoStudio.cs")) {
+            Write-Error "PhotoStudio.cs not found in repository root!"
+            exit 1
+          }
+
+      - name: Compile SanketPhotoStudio.exe (.NET Framework 4.0 x64 WPF)
+        shell: cmd
+        run: |
+          set FW=C:\Windows\Microsoft.NET\Framework64\v4.0.30319
+          mkdir dist 2>nul
+          "%FW%\csc.exe" ^
+            /nologo ^
+            /target:winexe ^
+            /platform:x64 ^
+            /optimize+ ^
+            /out:dist\SanketPhotoStudio.exe ^
+            /r:"%FW%\WPF\PresentationFramework.dll" ^
+            /r:"%FW%\WPF\PresentationCore.dll" ^
+            /r:"%FW%\WPF\WindowsBase.dll" ^
+            /r:"%FW%\System.Xaml.dll" ^
+            /r:"%FW%\WPF\ReachFramework.dll" ^
+            /r:"%FW%\WPF\System.Printing.dll" ^
+            /r:"%FW%\System.dll" ^
+            /r:"%FW%\System.Core.dll" ^
+            /r:"%FW%\System.Windows.Forms.dll" ^
+            /r:"%FW%\System.Drawing.dll" ^
+            PhotoStudio.cs
+
+      - name: Upload SanketPhotoStudio.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SanketPhotoStudio-Windows7-x64
+          path: dist/SanketPhotoStudio.exe
+          if-no-files-found: error
